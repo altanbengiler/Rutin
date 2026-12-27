@@ -1,0 +1,16 @@
+{
+  "id": ".",
+  "name": "Rutin · Günlük alışkanlıklar",
+  "short_name": "Rutin",
+  "description": "Alışkanlıklarını küçük adımlarla takip et.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#101113",
+  "background_color": "#101113",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

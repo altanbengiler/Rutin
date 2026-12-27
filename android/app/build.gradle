@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+android {
+    namespace 'app.rutin.kisisel'
+    compileSdk 35
+    buildTypes {
+        deviceTest {
+            initWith release
+            applicationIdSuffix '.devicetest'
+            signingConfig signingConfigs.debug
+        }
+    }
+    defaultConfig {
+        applicationId 'app.rutin.kisisel'
+        minSdk 26
+        targetSdk 34
+        versionCode 26
+        versionName '5.0.3'
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+def bundleRutin = tasks.register('bundleRutin', Exec) {
+    inputs.dir(rootProject.file('../personal/src'))
+    inputs.file(rootProject.file('../personal/build.cjs'))
+    outputs.file(rootProject.file('../Rutin-Kisisel.html'))
+    commandLine 'node', rootProject.file('../personal/build.cjs')
+}
+def copyRutin = tasks.register('copyRutin', Copy) {
+    dependsOn bundleRutin
+    from rootProject.file('../Rutin-Kisisel.html')
+    into layout.buildDirectory.dir('generated/rutinAssets')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/rutinAssets'))
+tasks.named('preBuild').configure {
+    dependsOn copyRutin
+}

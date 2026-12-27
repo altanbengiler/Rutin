@@ -1,0 +1,36 @@
+plugins { id 'java' }
+repositories { mavenCentral(); google() }
+sourceSets.main.java {
+    srcDir '../app/src/main/java'
+    include '**/LocalStore.java', '**/Vault.java', '**/Recurring.java'
+}
+configurations { androidLibraries }
+dependencies {
+    compileOnly 'org.robolectric:android-all:14-robolectric-10818077'
+    testImplementation 'org.robolectric:android-all:14-robolectric-10818077'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    androidLibraries('androidx.test:monitor:1.7.2@aar') { transitive=false }
+    androidLibraries('androidx.test.espresso:espresso-idling-resource:3.6.1@aar') { transitive=false }
+}
+tasks.register('extractLibraries') {
+    outputs.dir(layout.buildDirectory.dir("test-libraries"))
+    inputs.files(configurations.androidLibraries)
+    doLast {
+        configurations.androidLibraries.files.each { lib ->
+            copy {
+                from zipTree(lib)
+                include 'classes.jar'
+                into layout.buildDirectory.dir('test-libraries')
+                filePermissions { unix("0644") }
+                rename 'classes.jar', lib.name + '.jar'
+            }
+        }
+    }
+}
+test {
+    dependsOn extractLibraries
+    classpath += fileTree(layout.buildDirectory.dir('test-libraries')) { include '*.jar' }
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+    testLogging { events 'passed','failed'; exceptionFormat 'full' }
+}
