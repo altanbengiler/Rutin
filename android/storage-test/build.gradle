@@ -2,7 +2,7 @@ plugins { id 'java' }
 repositories { mavenCentral(); google() }
 sourceSets.main.java {
     srcDir '../app/src/main/java'
-    include '**/LocalStore.java', '**/Vault.java', '**/Recurring.java'
+    include '**/LocalStore.java', '**/Vault.java', '**/Recurring.java', '**/UnlockProof.java'
 }
 configurations { androidLibraries }
 dependencies {

@@ -1,6 +1,14 @@
 package app.rutin.kisisel;
 
 import android.app.Activity;
+import android.hardware.biometrics.BiometricPrompt;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import java.security.GeneralSecurityException;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.PrivateKey;
+import java.security.Signature;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -27,7 +35,8 @@ public final class MainActivity extends Activity {
     private String pendingExport;
     private WebView printView;
     private boolean image;
-    private boolean unlocked,asking;
+    private volatile boolean unlocked;
+    private boolean asking;
     private long backgroundAt;
     private int lockDelay(){return getSharedPreferences("lock",0).getInt("delay",0);}
     private android.os.CancellationSignal cancellation;
@@ -42,15 +51,72 @@ public final class MainActivity extends Activity {
         if(asking)return;
         if(!lockEnabled()){unlock();return;}
         if(android.os.Build.VERSION.SDK_INT<30){finish();return;}
-        asking=true;
-        cancellation=new android.os.CancellationSignal();
-        new android.hardware.biometrics.BiometricPrompt.Builder(this)
+        try {
+            promptForUnlock();
+        } catch (GeneralSecurityException | java.io.IOException | RuntimeException e) {
+            denyUnlock();
+        }
+    }
+
+    @android.annotation.TargetApi(30)
+    private void promptForUnlock() throws GeneralSecurityException, java.io.IOException {
+        // Keep the storage key separate so background reminders and existing records still work.
+        String alias = "rutin.screen-auth.v1";
+        KeyStore keys = KeyStore.getInstance("AndroidKeyStore");
+        keys.load(null);
+        if (!keys.containsAlias(alias)) {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("EC", "AndroidKeyStore");
+            generator.initialize(new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+                .setAlgorithmParameterSpec(new java.security.spec.ECGenParameterSpec("secp256r1"))
+                .setDigests(KeyProperties.DIGEST_SHA256)
+                .setUserAuthenticationRequired(true)
+                .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG
+                    | KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                .build());
+            generator.generateKeyPair();
+        }
+        Signature signer = Signature.getInstance("SHA256withECDSA");
+        signer.initSign((PrivateKey) keys.getKey(alias, null));
+        UnlockProof proof = new UnlockProof(keys.getCertificate(alias).getPublicKey(), signer);
+        android.os.CancellationSignal request = new android.os.CancellationSignal();
+        cancellation = request;
+        asking = true;
+        new BiometricPrompt.Builder(this)
             .setTitle("Rutin’i aç")
-            .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG|android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-            .build().authenticate(cancellation,getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
-                @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){unlock();}
-                @Override public void onAuthenticationError(int code,CharSequence message){asking=false;finish();}
-            });
+            .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .build().authenticate(new BiometricPrompt.CryptoObject(signer), request, getMainExecutor(),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        if (cancellation != request || isFinishing() || isDestroyed()) return;
+                        cancellation = null;
+                        try {
+                            BiometricPrompt.CryptoObject crypto = result.getCryptoObject();
+                            if (crypto != null && proof.verify(crypto.getSignature())) {
+                                unlock();
+                                return;
+                            }
+                        } catch (GeneralSecurityException | RuntimeException e) {
+                            denyUnlock();
+                            return;
+                        }
+                        denyUnlock();
+                    }
+
+                    @Override public void onAuthenticationError(int code, CharSequence message) {
+                        if (cancellation != request) return;
+                        cancellation = null;
+                        asking = false;
+                        finish();
+                    }
+                });
+    }
+
+    private void denyUnlock() {
+        asking = false;
+        cancellation = null;
+        Toast.makeText(this, "Cihaz doğrulaması tamamlanamadı.", Toast.LENGTH_LONG).show();
+        finish();
     }
     @Override protected void onResume(){
         super.onResume();
@@ -69,7 +135,9 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onDestroy(){
-        if(cancellation!=null)cancellation.cancel();
+        android.os.CancellationSignal pending = cancellation;
+        cancellation = null;
+        if (pending != null) pending.cancel();
         if(printView!=null)printView.destroy();
         if(web!=null)web.destroy();
         store.close();

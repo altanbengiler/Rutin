@@ -25,10 +25,10 @@ Open `Rutin-Kisisel.html`. Use a sample profile. Android supplies scheduled noti
 
 ## Build Android
 
-Install JDK 17, Gradle 8.9, Android SDK 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK location. Run from the repository root.
+Install JDK 17, Android SDK 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK location. Run from the repository root.
 
 ```sh
-gradle -p android :app:assembleDeviceTest :app:lintRelease
+./android/gradlew -p android :app:assembleDeviceTest :app:lintRelease
 ```
 
 The test variant uses the local debug certificate. Install on a fresh emulator. An existing installation requires its original signing key for an in-place update. Keep signing keys outside the repository.
@@ -40,7 +40,7 @@ npx playwright install chromium
 npm test
 ```
 
-Set CHROME_PATH to use an installed Chrome. Tests use synthetic data and a loopback server on port 4318. Run the separate storage suite with `gradle -p android/storage-test test`. The optional upgrade suite needs separately signed APK pairs and Android SDK tools. See [Contributing](CONTRIBUTING.md).
+Set CHROME_PATH to use an installed Chrome. Tests use synthetic data and a loopback server on port 4318. Run the separate storage suite with `./android/storage-test/gradlew -p android/storage-test test`. The optional upgrade suite needs separately signed APK pairs and Android SDK tools. See [Contributing](CONTRIBUTING.md).
 
 ## Optional web edition
 

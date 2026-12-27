@@ -30,7 +30,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: gradle -p android :app:assembleDeviceTest :app:lintRelease
-      - run: gradle -p android/storage-test test
+      - run: python3 tools/review.py
+      - run: ./gradlew :app:assembleDeviceTest :app:lintRelease
+        working-directory: android
+      - run: ./gradlew test
+        working-directory: android/storage-test

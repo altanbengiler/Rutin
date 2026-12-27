@@ -25,10 +25,10 @@ Rutin-Kisisel.html dosyasını aç ve örnek kullanıcıyla dene. Tarayıcı ver
 
 ## Android için derleme
 
-JDK 17, Gradle 8.9, Android SDK 35 ve Build Tools 35.0.0 kur. ANDROID_HOME değişkenini SDK klasörüne ayarla.
+JDK 17, Android SDK 35 ve Build Tools 35.0.0 kur. ANDROID_HOME değişkenini SDK klasörüne ayarla.
 
 ```sh
-gradle -p android :app:assembleDeviceTest :app:lintRelease
+./android/gradlew -p android :app:assembleDeviceTest :app:lintRelease
 ```
 
 Test paketi bilgisayarındaki geliştirme anahtarıyla imzalanır. İlk deneme için boş bir emülatör kullan. Mevcut uygulamanın güncellenmesi aynı imzayı gerektirir.
@@ -40,6 +40,6 @@ npx playwright install chromium
 npm test
 ```
 
-Android depolama testleri için `gradle -p android/storage-test test` çalıştır. Deneysel hesaplı web sürümünü `npm start` ile [yerel adreste](http://127.0.0.1:4173) örnek verilerle açabilirsin.
+Android depolama testleri için `./android/storage-test/gradlew -p android/storage-test test` çalıştır. Deneysel hesaplı web sürümünü `npm start` ile [yerel adreste](http://127.0.0.1:4173) örnek verilerle açabilirsin.
 
 [Sürüm notları](CHANGELOG.md) · [Yol haritası](docs/roadmap.md) · [Haklar](NOTICE.md)
